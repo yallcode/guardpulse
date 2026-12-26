@@ -8,7 +8,8 @@ echo '<?xml version="1.0" encoding="utf-8"?>' . "\n";
   <meta charset="utf-8"/>
   <title>guardpulse</title>
   <link rel="stylesheet" href="style.css"/>
-  <script type="module" src="main.js"></script>
+  <script src="logic.js"></script>
+  <script src="main.js"></script>
 </head>
 <body>
   <main id="app"></main>
