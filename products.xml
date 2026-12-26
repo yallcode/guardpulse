@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shop currency="EUR" shipFlat="4.90" freeOver="100.00">
+  <product id="sw-lin-70">
+    <title>Linear switches x70</title>
+    <price>24.00</price>
+    <stock>40</stock>
+    <category>switches</category>
+    <summary>Factory-lubed linear, 45g spring, 5-pin.</summary>
+  </product>
+  <product id="sw-tac-70">
+    <title>Tactile switches x70</title>
+    <price>26.50</price>
+    <stock>25</stock>
+    <category>switches</category>
+    <summary>Medium bump, 55g spring, 5-pin.</summary>
+  </product>
+  <product id="kc-pbt-129">
+    <title>PBT keycap set, 129 keys</title>
+    <price>39.90</price>
+    <stock>12</stock>
+    <category>keycaps</category>
+    <summary>Dye-sub PBT, Cherry profile, ISO and ANSI kits.</summary>
+  </product>
+  <product id="pcb-65">
+    <title>65% hot-swap PCB</title>
+    <price>42.00</price>
+    <stock>8</stock>
+    <category>boards</category>
+    <summary>QMK-compatible, USB-C, per-key RGB footprint.</summary>
+  </product>
+  <product id="case-65">
+    <title>Aluminium 65% case</title>
+    <price>89.00</price>
+    <stock>3</stock>
+    <category>boards</category>
+    <summary>CNC anodised, brass weight, gasket mount.</summary>
+  </product>
+  <product id="cab-usbc">
+    <title>Coiled USB-C cable, 1.5 m</title>
+    <price>18.00</price>
+    <stock>30</stock>
+    <category>cables</category>
+    <summary>Detachable aviator connector, braided.</summary>
+  </product>
+  <product id="tool-pull">
+    <title>Switch puller</title>
+    <price>6.50</price>
+    <stock>100</stock>
+    <category>tools</category>
+    <summary>Steel jaws, works on 3 and 5-pin switches.</summary>
+  </product>
+  <product id="tool-lube">
+    <title>Switch lube, 5 g</title>
+    <price>9.90</price>
+    <stock>0</stock>
+    <category>tools</category>
+    <summary>Grade 3 dielectric grease. Restock pending.</summary>
+  </product>
+</shop>
