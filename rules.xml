@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rules>
+  <guard id="fire" label="primary fire" cooldownMs="120"  burstMax="5" burstWindowMs="1000"/>
+  <guard id="dash" label="dash"         cooldownMs="1500" burstMax="3" burstWindowMs="4000"/>
+  <guard id="heal" label="heal"         cooldownMs="5000" burstMax="1" burstWindowMs="5000"/>
+</rules>
