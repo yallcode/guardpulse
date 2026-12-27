@@ -18,6 +18,10 @@ function money($cents, $cur) {
     return sprintf('%d.%02d %s', intdiv($cents, 100), $cents % 100, $cur);
 }
 
+function ledger($label, $cents, $cur) {
+    return str_pad($label, 45) . str_pad(money($cents, $cur), 12, ' ', STR_PAD_LEFT) . "\n";
+}
+
 function throttle($key, $max, $window) {
     $fh = fopen(sys_get_temp_dir() . '/shop-rl-' . md5($key), 'c+');
     if (!$fh) fail(503, 'rate-store-unavailable'); // fail closed: no counter, no checkout
@@ -50,12 +54,19 @@ function catalog() {
     $items = [];
     foreach ($xml->product as $p) {
         $id = (string)$p['id'];
+        $sku = trim((string)$p->sku);
+        $status = trim((string)$p->status);
         $stock = trim((string)$p->stock);
-        if ($id === '' || !is_numeric((string)$p->price) || !ctype_digit($stock)) fail(500, 'catalog-invalid', ['id' => $id]);
+        if ($id === '' || isset($items[$id]) || $sku === '' || !is_numeric((string)$p->price) || !ctype_digit($stock)
+            || !in_array($status, ['in_stock', 'low_stock', 'restock'], true)) {
+            fail(500, 'catalog-invalid', ['id' => $id]);
+        }
         $items[$id] = [
+            'sku' => $sku,
             'title' => trim((string)$p->title),
             'cents' => (int)round((float)$p->price * 100),
-            'stock' => (int)$stock,
+            // restock means not purchasable, whatever the stock count says
+            'stock' => $status === 'restock' ? 0 : (int)$stock,
         ];
     }
     return [$items, $shop];
@@ -79,7 +90,7 @@ function priceCart($raw, $items) {
         $it = $items[$id];
         if ($qty > $it['stock']) fail(409, 'insufficient-stock', ['id' => $id, 'available' => $it['stock']]);
         $line = $qty * $it['cents'];
-        $lines[] = ['id' => $id, 'title' => $it['title'], 'qty' => $qty, 'unitCents' => $it['cents'], 'lineCents' => $line];
+        $lines[] = ['id' => $id, 'sku' => $it['sku'], 'title' => $it['title'], 'qty' => $qty, 'unitCents' => $it['cents'], 'lineCents' => $line];
         $sub += $line;
     }
     return [$lines, $sub];
@@ -102,9 +113,10 @@ if ($action === 'checkout') throttle("co|$ip", 3, 60);
 
 [$items, $shop] = catalog();
 [$lines, $sub] = priceCart($req['cart'] ?? null, $items);
-$ship = $sub >= $shop['freeOver'] ? 0 : $shop['shipFlat'];
+$shipRule = $sub >= $shop['freeOver'] ? 'free' : 'flat';
+$ship = $shipRule === 'free' ? 0 : $shop['shipFlat'];
 $cur = $shop['currency'];
-$totals = ['subtotalCents' => $sub, 'shippingCents' => $ship, 'totalCents' => $sub + $ship, 'currency' => $cur];
+$totals = ['subtotalCents' => $sub, 'shippingCents' => $ship, 'totalCents' => $sub + $ship, 'currency' => $cur, 'shipRule' => $shipRule];
 
 if ($action === 'quote') out(200, ['ok' => true, 'lines' => $lines] + $totals);
 
@@ -119,24 +131,43 @@ foreach ([['name', 2, 80], ['address', 5, 200]] as [$f, $min, $max]) {
 $email = is_string($c['email'] ?? null) ? trim($c['email']) : '';
 if (strlen($email) > 120 || !filter_var($email, FILTER_VALIDATE_EMAIL)) fail(400, 'bad-customer', ['field' => 'email']);
 
-$id = 'ORD-' . date('ymd') . '-' . strtoupper(bin2hex(random_bytes(3)));
-$body = "Hi {$cust['name']},\n\nOrder $id is confirmed (demo).\n\n";
-foreach ($lines as $l) $body .= sprintf("%2d x %s   %s\n", $l['qty'], $l['title'], money($l['lineCents'], $cur));
-$body .= "\nSubtotal  " . money($sub, $cur) . "\nShipping  " . money($ship, $cur)
-       . "\nTotal     " . money($sub + $ship, $cur)
-       . "\n\nShip to: {$cust['address']}\n\nDemo only: nothing was charged, shipped or sent.\n";
+$now = time();
+$created = gmdate('Y-m-d\TH:i:s\Z', $now);
+$dispatch = gmdate('Y-m-d', strtotime('+2 weekdays', $now)); // sample date, nothing ships
+$id = 'ORD-' . gmdate('ymd', $now) . '-' . strtoupper(bin2hex(random_bytes(3)));
+
+$body = "DEMO ORDER - not a real transaction\n\nHi {$cust['name']},\n\nOrder $id was placed on $created.\n\n"
+      . "QTY  " . str_pad('ITEM [SKU]', 38) . "  " . str_pad('LINE', 12, ' ', STR_PAD_LEFT) . "\n";
+foreach ($lines as $l) {
+    $body .= sprintf("%3d  %s  %s\n", $l['qty'], str_pad("{$l['title']} [{$l['sku']}]", 38), str_pad(money($l['lineCents'], $cur), 12, ' ', STR_PAD_LEFT));
+}
+$body .= str_repeat('-', 57) . "\n"
+       . ledger('Subtotal', $sub, $cur)
+       . ledger($shipRule === 'free' ? 'Shipping (free over ' . money($shop['freeOver'], $cur) . ')' : 'Shipping (flat rate)', $ship, $cur)
+       . ledger('Total', $sub + $ship, $cur)
+       . "\nShip to: {$cust['address']}\nEst. dispatch: $dispatch (sample)\n\n"
+       . "Nothing was charged, shipped or sent.\n";
+
+$mail = [
+    'from' => 'Shop Demo <orders@shop.example.invalid>',
+    'to' => "{$cust['name']} <$email>",
+    'date' => gmdate(DATE_RFC2822, $now),
+    'subject' => "Order $id confirmed (demo)",
+    'messageId' => "<$id@shop.example.invalid>",
+    'body' => $body,
+];
 
 // log keeps a masked address and no street address
 $masked = substr($email, 0, 1) . '***' . substr($email, strrpos($email, '@'));
 $logged = @file_put_contents(
     sys_get_temp_dir() . '/shop-mail.log',
-    json_encode(['t' => date('c'), 'order' => $id, 'to' => $masked, 'totalCents' => $sub + $ship]) . "\n",
+    json_encode(['t' => $created, 'order' => $id, 'to' => $masked, 'totalCents' => $sub + $ship]) . "\n",
     FILE_APPEND | LOCK_EX
 ) !== false;
 
 out(200, [
     'ok' => true,
-    'order' => ['id' => $id, 'lines' => $lines] + $totals,
-    'email' => ['to' => "{$cust['name']} <$email>", 'subject' => "Order $id confirmed (demo)", 'body' => $body],
+    'order' => ['id' => $id, 'createdAt' => $created, 'estDispatch' => $dispatch, 'demo' => true, 'lines' => $lines] + $totals,
+    'email' => $mail,
     'logged' => $logged,
 ]);

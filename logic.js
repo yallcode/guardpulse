@@ -1,6 +1,13 @@
 (function () {
   const STORE = 'shop-cart';
+  const STATUSES = ['in_stock', 'low_stock', 'restock'];
+  const VIEWED = 'shop-viewed';
+  const SAVED = 'shop-saved';
+  const VIEWED_MAX = 8;
+  const SAVED_MAX = 20;
   const cart = new Map(); // id -> qty
+  let viewed = [];
+  let saved = [];
   let cat = { items: [], byId: new Map(), currency: '', shipFlat: 0, freeOver: Infinity };
 
   const cents = s => Math.round(parseFloat(s) * 100);
@@ -10,15 +17,24 @@
     const field = (p, tag) => (p.getElementsByTagName(tag)[0]?.textContent ?? '').trim();
     const items = [];
     for (const p of xml.getElementsByTagName('product')) {
+      const status = field(p, 'status');
       const it = {
         id: p.getAttribute('id') || '',
+        sku: field(p, 'sku'),
         title: field(p, 'title'),
         cents: cents(field(p, 'price')),
-        stock: parseInt(field(p, 'stock'), 10),
+        status,
+        // restock means not purchasable, same rule as api.php
+        stock: status === 'restock' ? 0 : parseInt(field(p, 'stock'), 10),
         category: field(p, 'category'),
         summary: field(p, 'summary'),
+        tag: field(p, 'tag'), // optional, display only
+        eta: field(p, 'eta'), // optional, display only
+        specs: [...p.getElementsByTagName('spec')].map(s => ({ name: s.getAttribute('name') || '', value: s.textContent.trim() })),
       };
-      if (!it.id || !it.title || !(it.cents >= 0) || !(it.stock >= 0)) return { ok: false, reason: 'bad-product', id: it.id };
+      if (!it.id || !it.sku || !it.title || !(it.cents >= 0) || !(it.stock >= 0) || !STATUSES.includes(status)) {
+        return { ok: false, reason: 'bad-product', id: it.id };
+      }
       items.push(it);
     }
     if (!items.length) return { ok: false, reason: 'empty-catalog' };
@@ -30,6 +46,8 @@
       freeOver: root.hasAttribute('freeOver') ? cents(root.getAttribute('freeOver')) : Infinity,
     };
     restore();
+    viewed = readList(VIEWED);
+    saved = readList(SAVED);
     return { ok: true, reason: 'loaded', count: items.length };
   }
 
@@ -49,6 +67,44 @@
       cart.clear();
     }
   }
+
+  function readList(key) {
+    try {
+      const v = JSON.parse(localStorage.getItem(key) || '[]');
+      return Array.isArray(v) ? v.filter(id => cat.byId.has(id)) : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function writeList(key, list) {
+    try { localStorage.setItem(key, JSON.stringify(list)); }
+    catch (e) { /* storage blocked: list lasts until reload */ }
+  }
+
+  function markViewed(id) {
+    if (!cat.byId.has(id)) return;
+    viewed = [id, ...viewed.filter(x => x !== id)].slice(0, VIEWED_MAX);
+    writeList(VIEWED, viewed);
+  }
+
+  function clearViewed() {
+    viewed = [];
+    writeList(VIEWED, viewed);
+  }
+
+  function toggleSaved(id) {
+    if (!cat.byId.has(id)) return { ok: false, reason: 'unknown-product' };
+    const on = saved.includes(id);
+    if (!on && saved.length >= SAVED_MAX) return { ok: false, reason: 'limit' };
+    saved = on ? saved.filter(x => x !== id) : [...saved, id];
+    writeList(SAVED, saved);
+    return { ok: true, reason: on ? 'unsaved' : 'saved' };
+  }
+
+  const isSaved = id => saved.includes(id);
+  const recent = () => viewed.map(id => cat.byId.get(id));
+  const savedItems = () => saved.map(id => cat.byId.get(id));
 
   function setQty(id, qty) {
     const it = cat.byId.get(id);
@@ -90,7 +146,7 @@
       .filter(i =>
         (!category || i.category === category) &&
         (!inStock || i.stock > 0) &&
-        (!needle || (i.title + ' ' + i.summary).toLowerCase().includes(needle)))
+        (!needle || (i.title + ' ' + i.summary + ' ' + i.sku + ' ' + i.tag).toLowerCase().includes(needle)))
       .sort(sorters[sort] || sorters.name);
   }
 
@@ -105,7 +161,20 @@
     return { subtotalCents: sub, shippingCents: ship, totalCents: sub + ship, count };
   }
 
-  const money = c => (c / 100).toFixed(2) + ' ' + cat.currency;
+  // non-breaking space keeps "24.00 EUR" on one line
+  const info = () => ({
+    items: cat.items.length,
+    categories: new Set(cat.items.map(i => i.category)).size,
+    shipFlat: cat.shipFlat,
+    freeOver: cat.freeOver,
+  });
+
+  const money = c => (c / 100).toFixed(2) + '\u00a0' + cat.currency;
+
+  function statusText(it) {
+    if (!it.stock) return 'restock pending';
+    return it.status === 'low_stock' ? `only ${it.stock} left` : `${it.stock} in stock`;
+  }
 
   async function api(action, extra = {}) {
     let r;
@@ -125,5 +194,8 @@
     }
   }
 
-  window.shopLogic = { loadCatalog, categories, filter, get, qty, setQty, add, clear, lines, totals, money, api };
+  window.shopLogic = {
+    loadCatalog, categories, filter, get, qty, setQty, add, clear, lines, totals, money, statusText, api,
+    markViewed, clearViewed, recent, toggleSaved, isSaved, savedItems, info,
+  };
 })();
