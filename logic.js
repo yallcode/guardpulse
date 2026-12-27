@@ -77,12 +77,21 @@
     save();
   }
 
-  function filter({ q = '', category = '', inStock = false }) {
+  const sorters = {
+    name: (a, b) => a.title.localeCompare(b.title),
+    'price-asc': (a, b) => a.cents - b.cents,
+    'price-desc': (a, b) => b.cents - a.cents,
+    stock: (a, b) => b.stock - a.stock,
+  };
+
+  function filter({ q = '', category = '', inStock = false, sort = 'name' }) {
     const needle = q.trim().toLowerCase();
-    return cat.items.filter(i =>
-      (!category || i.category === category) &&
-      (!inStock || i.stock > 0) &&
-      (!needle || (i.title + ' ' + i.summary).toLowerCase().includes(needle)));
+    return cat.items
+      .filter(i =>
+        (!category || i.category === category) &&
+        (!inStock || i.stock > 0) &&
+        (!needle || (i.title + ' ' + i.summary).toLowerCase().includes(needle)))
+      .sort(sorters[sort] || sorters.name);
   }
 
   // display estimate only; api.php recomputes everything

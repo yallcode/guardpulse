@@ -41,12 +41,18 @@
     const loaded = L.loadCatalog(xml);
     if (!loaded.ok) return fatal(`products.xml: ${loaded.reason}${loaded.id ? ' (' + loaded.id + ')' : ''}`);
 
-    const search = el('input', { type: 'text', placeholder: 'search', 'aria-label': 'search' });
-    const catSel = el('select', { 'aria-label': 'category' },
-      el('option', { value: '' }, 'all categories'),
-      ...L.categories().map(c => el('option', { value: c }, c)));
+    const view = { q: '', category: '', inStock: false, sort: 'name' };
+
+    const search = el('input', { type: 'text', placeholder: 'search catalog', 'aria-label': 'search' });
+    const sort = el('select', { 'aria-label': 'sort' },
+      ...[['name', 'name'], ['price-asc', 'price, low first'], ['price-desc', 'price, high first'], ['stock', 'most stock']]
+        .map(([v, t]) => el('option', { value: v }, t)));
     const inStock = el('input', { type: 'checkbox' });
-    const prodBody = el('tbody', {});
+    const chips = el('div', { class: 'chips' });
+    const found = el('span', { class: 'sub' });
+    const grid = el('div', { class: 'grid' });
+    const navCart = el('a', { href: '#cart' }, 'cart (0)');
+
     const cartBody = el('tbody', {});
     const sub = el('td', { class: 'num' });
     const ship = el('td', { class: 'num' });
@@ -65,32 +71,50 @@
       el('label', {}, 'address', addr),
       go);
 
-    const totalRow = (label, cell) => el('tr', {}, el('td', { colspan: '3' }, label), cell, el('td', {}));
+    const totalRow = (label, cell) => el('tr', {}, el('td', { colspan: '2' }, label), cell, el('td', {}));
 
     function say(text, bad) {
       msg.textContent = text;
       msg.setAttribute('class', bad ? 'msg err' : 'msg');
     }
 
+    function renderChips() {
+      chips.textContent = '';
+      for (const c of ['', ...L.categories()]) {
+        const on = view.category === c;
+        const b = el('button', { type: 'button', class: on ? 'chip on' : 'chip', 'aria-pressed': String(on) },
+          `${c || 'all'} ${L.filter({ category: c }).length}`);
+        b.addEventListener('click', () => {
+          view.category = c;
+          renderChips();
+          renderProducts();
+        });
+        chips.append(b);
+      }
+    }
+
     function renderProducts() {
-      const list = L.filter({ q: search.value, category: catSel.value, inStock: inStock.checked });
-      prodBody.textContent = '';
-      if (!list.length) prodBody.append(el('tr', {}, el('td', { colspan: '5' }, 'nothing matches')));
+      const list = L.filter(view);
+      found.textContent = `${list.length} items`;
+      grid.textContent = '';
+      if (!list.length) grid.append(el('p', { class: 'sub' }, 'nothing matches'));
       for (const it of list) {
-        const add = el('button', { type: 'button' }, 'add');
-        add.disabled = L.qty(it.id) >= it.stock;
+        const inCart = L.qty(it.id);
+        const add = el('button', { type: 'button' }, !it.stock ? 'sold out' : inCart ? `add (${inCart})` : 'add');
+        add.disabled = inCart >= it.stock;
         add.addEventListener('click', () => {
           const r = L.add(it.id);
           say(r.ok ? '' : cartMsg(r), !r.ok);
           renderCart();
           renderProducts();
         });
-        prodBody.append(el('tr', {},
-          el('td', {}, el('div', {}, it.title), el('div', { class: 'sub' }, it.summary)),
-          el('td', {}, it.category),
-          el('td', { class: 'num' }, L.money(it.cents)),
-          el('td', { class: 'num' }, it.stock ? String(it.stock) : 'out'),
-          el('td', {}, add)));
+        grid.append(el('article', { class: it.stock ? 'card' : 'card out' },
+          el('div', { class: 'meta' }, el('span', {}, it.id), el('span', {}, it.category)),
+          el('h3', {}, it.title),
+          el('p', { class: 'sum' }, it.summary),
+          el('div', { class: 'foot' },
+            el('span', {}, el('b', {}, L.money(it.cents)), el('span', { class: 'sub' }, it.stock ? ` / ${it.stock} left` : '')),
+            add)));
       }
     }
 
@@ -125,21 +149,21 @@
           renderCart();
           renderProducts();
         });
-        const rm = el('button', { type: 'button' }, 'remove');
+        const rm = el('button', { type: 'button', 'aria-label': 'remove ' + it.title }, 'x');
         rm.addEventListener('click', () => {
           L.setQty(id, 0);
           renderCart();
           renderProducts();
         });
         cartBody.append(el('tr', {},
-          el('td', {}, it.title),
+          el('td', {}, el('div', {}, it.title), el('div', { class: 'sub' }, L.money(it.cents))),
           el('td', {}, n),
-          el('td', { class: 'num' }, L.money(it.cents)),
           el('td', { class: 'num' }, L.money(it.cents * qty)),
           el('td', {}, rm)));
       }
-      if (!cartBody.firstChild) cartBody.append(el('tr', {}, el('td', { colspan: '5' }, 'empty')));
+      if (!cartBody.firstChild) cartBody.append(el('tr', {}, el('td', { colspan: '4' }, 'empty')));
       const t = L.totals();
+      navCart.textContent = `cart (${t.count})`;
       sub.textContent = L.money(t.subtotalCents);
       ship.textContent = L.money(t.shippingCents);
       tot.textContent = L.money(t.totalCents);
@@ -176,29 +200,33 @@
       renderProducts();
     });
 
-    for (const c of [search, catSel, inStock]) {
-      c.addEventListener(c === search ? 'input' : 'change', renderProducts);
-    }
+    search.addEventListener('input', () => { view.q = search.value; renderProducts(); });
+    sort.addEventListener('change', () => { view.sort = sort.value; renderProducts(); });
+    inStock.addEventListener('change', () => { view.inStock = inStock.checked; renderProducts(); });
 
     app.append(
-      el('h1', {}, 'shop'),
-      el('div', { class: 'cols' },
-        el('section', {},
-          el('h2', {}, 'catalog'),
-          el('div', { class: 'bar' }, search, catSel, el('label', {}, inStock, ' in stock only')),
-          el('table', {}, el('thead', {}, headRow(['item', 'category', 'price', 'stock', ''], [2, 3])), prodBody)),
-        el('section', {},
-          el('h2', {}, 'cart'),
+      el('header', { class: 'top' },
+        el('div', { class: 'brand' }, 'shop', el('span', { class: 'sub' }, ' demo store')),
+        search,
+        el('nav', {}, el('a', { href: '#catalog' }, 'catalog'), navCart, el('a', { href: '#checkout' }, 'checkout'))),
+      el('div', { class: 'bar' },
+        chips,
+        el('div', { class: 'ctl' }, sort, el('label', {}, inStock, ' in stock'), found)),
+      el('div', { class: 'layout' },
+        el('section', { id: 'catalog' }, grid),
+        el('aside', {},
+          el('h2', { id: 'cart' }, 'cart'),
           el('table', {},
-            el('thead', {}, headRow(['item', 'qty', 'unit', 'line', ''], [2, 3])),
+            el('thead', {}, headRow(['item', 'qty', 'line', ''], [2])),
             cartBody,
             el('tfoot', {}, totalRow('subtotal', sub), totalRow('shipping', ship), totalRow('total', tot))),
           src,
-          el('h2', {}, 'checkout (demo)'),
+          el('h2', { id: 'checkout' }, 'checkout (demo)'),
           form,
           msg,
           out)));
 
+    renderChips();
     renderProducts();
     renderCart();
   }
