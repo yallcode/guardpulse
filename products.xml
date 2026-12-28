@@ -3,13 +3,16 @@
   <product id="sw-lin-70">
     <sku>SW-LIN-45-70</sku>
     <title>Linear switches x70</title>
+    <title lang="nl">Lineaire switches x70</title>
     <price>24.00</price>
     <stock>40</stock>
     <status>in_stock</status>
     <tag>bestseller</tag>
     <eta>ships in 1-2 days</eta>
+    <eta lang="nl">verzonden binnen 1-2 dagen</eta>
     <category>switches</category>
     <summary>Factory-lubed linear for fast, quiet typing.</summary>
+    <summary lang="nl">Af fabriek gesmeerd lineair, voor snel en stil typen.</summary>
     <specs>
       <spec name="Spring">45g</spec>
       <spec name="Pins">5</spec>
@@ -20,12 +23,15 @@
   <product id="sw-tac-70">
     <sku>SW-TAC-55-70</sku>
     <title>Tactile switches x70</title>
+    <title lang="nl">Tactiele switches x70</title>
     <price>26.50</price>
     <stock>25</stock>
     <status>in_stock</status>
     <eta>ships in 1-2 days</eta>
+    <eta lang="nl">verzonden binnen 1-2 dagen</eta>
     <category>switches</category>
     <summary>Medium bump, good for long writing sessions.</summary>
+    <summary lang="nl">Gemiddelde klik, prettig bij lange schrijfsessies.</summary>
     <specs>
       <spec name="Spring">55g</spec>
       <spec name="Pins">5</spec>
@@ -36,13 +42,16 @@
   <product id="kc-pbt-129">
     <sku>KC-PBT-CH-129</sku>
     <title>PBT keycap set, 129 keys</title>
+    <title lang="nl">PBT-keycapset, 129 toetsen</title>
     <price>39.90</price>
     <stock>12</stock>
     <status>in_stock</status>
     <tag>new</tag>
     <eta>ships in 3-4 days</eta>
+    <eta lang="nl">verzonden binnen 3-4 dagen</eta>
     <category>keycaps</category>
     <summary>Dye-sub PBT with ISO and ANSI kits.</summary>
+    <summary lang="nl">Dye-sub PBT met ISO- en ANSI-sets.</summary>
     <specs>
       <spec name="Material">PBT</spec>
       <spec name="Profile">Cherry</spec>
@@ -53,12 +62,15 @@
   <product id="pcb-65">
     <sku>PCB-65-HS</sku>
     <title>65% hot-swap PCB</title>
+    <title lang="nl">65% hot-swap PCB</title>
     <price>42.00</price>
     <stock>8</stock>
     <status>in_stock</status>
     <eta>ships in 2-3 days</eta>
+    <eta lang="nl">verzonden binnen 2-3 dagen</eta>
     <category>boards</category>
     <summary>QMK-compatible with a per-key RGB footprint.</summary>
+    <summary lang="nl">QMK-compatibel met voorbereiding voor RGB per toets.</summary>
     <specs>
       <spec name="Layout">65%</spec>
       <spec name="Firmware">QMK</spec>
@@ -69,13 +81,16 @@
   <product id="case-65">
     <sku>CASE-65-AL</sku>
     <title>Aluminium 65% case</title>
+    <title lang="nl">Aluminium 65%-behuizing</title>
     <price>89.00</price>
     <stock>3</stock>
     <status>low_stock</status>
     <tag>limited</tag>
     <eta>ships in 3-5 days</eta>
+    <eta lang="nl">verzonden binnen 3-5 dagen</eta>
     <category>boards</category>
     <summary>CNC anodised case with a brass weight.</summary>
+    <summary lang="nl">CNC-geanodiseerde behuizing met messing gewicht.</summary>
     <specs>
       <spec name="Material">aluminium</spec>
       <spec name="Mount">gasket</spec>
@@ -86,12 +101,15 @@
   <product id="cab-usbc">
     <sku>CAB-USBC-15C</sku>
     <title>Coiled USB-C cable, 1.5 m</title>
+    <title lang="nl">Spiraalkabel USB-C, 1,5 m</title>
     <price>18.00</price>
     <stock>30</stock>
     <status>in_stock</status>
     <eta>ships in 1-2 days</eta>
+    <eta lang="nl">verzonden binnen 1-2 dagen</eta>
     <category>cables</category>
     <summary>Detachable aviator connector, braided sleeve.</summary>
+    <summary lang="nl">Afneembare aviator-connector, gevlochten mantel.</summary>
     <specs>
       <spec name="Length">1.5 m</spec>
       <spec name="Connector">aviator</spec>
@@ -102,12 +120,15 @@
   <product id="tool-pull">
     <sku>TOOL-PULL-ST</sku>
     <title>Switch puller</title>
+    <title lang="nl">Switch-puller</title>
     <price>6.50</price>
     <stock>100</stock>
     <status>in_stock</status>
     <eta>ships in 1-2 days</eta>
+    <eta lang="nl">verzonden binnen 1-2 dagen</eta>
     <category>tools</category>
     <summary>Steel jaws for 3 and 5-pin switches.</summary>
+    <summary lang="nl">Stalen bek voor 3- en 5-pins switches.</summary>
     <specs>
       <spec name="Material">steel</spec>
       <spec name="Fits">3 and 5-pin</spec>
@@ -116,12 +137,15 @@
   <product id="tool-lube">
     <sku>TOOL-LUBE-G3-5</sku>
     <title>Switch lube, 5 g</title>
+    <title lang="nl">Switch-smeermiddel, 5 g</title>
     <price>9.90</price>
     <stock>0</stock>
     <status>restock</status>
     <eta>restock about 2027-01-15</eta>
+    <eta lang="nl">weer leverbaar rond 2027-01-15</eta>
     <category>tools</category>
     <summary>Grade 3 dielectric grease. Restock pending.</summary>
+    <summary lang="nl">Grade 3 dielektrisch vet. Bijvullen volgt.</summary>
     <specs>
       <spec name="Grade">3</spec>
       <spec name="Amount">5 g</spec>
